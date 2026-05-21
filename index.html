@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5b800" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2d2419" media="(prefers-color-scheme: dark)">
+<title>Hive Window · v1.0.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ==========================================================
+     HIVE WINDOW — design tokens
+     Tune the colours, scoring weights, and forage calendar here.
+     ========================================================== */
+  :root {
+    --honey-deep:   #b87708;
+    --honey:        #e09e1a;
+    --honey-soft:   #f5c44a;
+    --honey-pale:   #f9dd87;
+    --amber-glow:   #fff1c8;
+    --cream:        #fbf6ea;
+    --cream-warm:   #f5ecd6;
+    --paper:        #ffffff;
+    --ink:          #2b2113;
+    --ink-soft:     #5d4f37;
+    --ink-faint:    #8a7a5d;
+    --line:         #e8ddc3;
+    --leaf:         #6f8f4e;
+    --leaf-soft:    #a6c186;
+    --sky:          #5a8db3;
+    --warn:         #b6571c;
+    --warn-bg:      #fde6cf;
+    --bad:          #9c3a2a;
+    --bad-bg:       #f5d5cd;
+    --good:         #5d8a44;
+    --good-bg:      #dceac9;
+    --mute:         #c4b696;
+    --mute-bg:      #ece3cb;
+
+    --shadow-soft: 0 1px 2px rgba(70,50,10,.06), 0 8px 24px rgba(70,50,10,.07);
+    --shadow-card: 0 1px 1px rgba(70,50,10,.05), 0 12px 32px rgba(70,50,10,.09);
+    --radius:      18px;
+    --radius-sm:   10px;
+
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans:  'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --honey-deep:   #f1ad1f;
+      --honey:        #f0b73a;
+      --honey-soft:   #d6982a;
+      --honey-pale:   #5a4314;
+      --amber-glow:   #3d2e10;
+      --cream:        #1f1810;
+      --cream-warm:   #2a2014;
+      --paper:        #2e2418;
+      --ink:          #f5ecd6;
+      --ink-soft:     #cdbd96;
+      --ink-faint:    #8f7e5e;
+      --line:         #3e3220;
+      --leaf:         #a8c585;
+      --leaf-soft:    #6f8f4e;
+      --sky:          #82b0d4;
+      --warn:         #ecaa6b;
+      --warn-bg:      #4a2f14;
+      --bad:          #e58c79;
+      --bad-bg:       #4a261c;
+      --good:         #b9d49a;
+      --good-bg:      #2c3e22;
+      --mute:         #6f6346;
+      --mute-bg:      #2d2517;
+      --shadow-soft: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.4);
+      --shadow-card: 0 1px 1px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.5);
+    }
+  }
+
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--cream);
+    background-image:
+      radial-gradient(circle at 20% -10%, var(--amber-glow) 0%, transparent 45%),
+      radial-gradient(circle at 95% 5%, rgba(245,196,74,.25) 0%, transparent 40%),
+      var(--cream);
+    background-attachment: fixed;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Subtle honeycomb texture behind everything */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='48' viewBox='0 0 56 48'><g fill='none' stroke='%23e09e1a' stroke-opacity='0.07' stroke-width='1'><polygon points='14,1 28,1 35,12 28,23 14,23 7,12'/><polygon points='42,1 56,1 63,12 56,23 42,23 35,12'/><polygon points='28,25 42,25 49,36 42,47 28,47 21,36'/><polygon points='0,25 14,25 21,36 14,47 0,47 -7,36'/></g></svg>");
+    pointer-events: none;
+    z-index: 0;
+    opacity: .9;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 16px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---------- Header ---------- */
+  header.app-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 4px 22px;
+  }
+  .brand {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(34px, 8vw, 44px);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--honey-deep);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand .bee {
+    display: inline-block;
+    font-size: 0.65em;
+    transform: translateY(-2px);
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.1));
+  }
+  .header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, transform .15s;
+  }
+  .pill:hover { background: var(--cream-warm); }
+  .pill:active { transform: scale(.97); }
+  .pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--leaf);
+  }
+  .today-date { color: var(--ink-faint); font-size: 13px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-soft);
+    animation: rise .4s ease-out both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    color: var(--ink);
+  }
+  .card-sub {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+
+  /* ---------- Hero (verdict + swarm) ---------- */
+  .hero {
+    background:
+      linear-gradient(180deg, rgba(245,196,74,.18) 0%, rgba(255,255,255,0) 60%),
+      var(--paper);
+    overflow: hidden;
+    position: relative;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -40px; top: -40px;
+    width: 180px; height: 180px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,4 92,28 92,72 50,96 8,72 8,28' fill='none' stroke='%23e09e1a' stroke-opacity='.18' stroke-width='2'/></svg>");
+    background-repeat: no-repeat;
+    background-size: contain;
+    transform: rotate(15deg);
+    pointer-events: none;
+  }
+  .verdict-line {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(22px, 5.5vw, 30px);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin: 4px 0 8px;
+    color: var(--ink);
+    position: relative;
+  }
+  .verdict-line.good   { color: var(--good); }
+  .verdict-line.warn   { color: var(--warn); }
+  .verdict-line.bad    { color: var(--bad); }
+  .why-line {
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin: 0 0 18px;
+  }
+
+  /* ---------- Swarm gauge ---------- */
+  .gauge {
+    margin-top: 4px;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--mute-bg);
+    border: 1px solid var(--line);
+  }
+  .gauge.low      { background: var(--good-bg); border-color: var(--good); }
+  .gauge.moderate { background: var(--warn-bg); border-color: var(--warn); }
+  .gauge.high     { background: var(--bad-bg);  border-color: var(--bad); }
+  .gauge-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .gauge-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .gauge-level {
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .gauge.low      .gauge-level { color: var(--good); }
+  .gauge.moderate .gauge-level { color: var(--warn); }
+  .gauge.high     .gauge-level { color: var(--bad); }
+  .gauge-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--good) 0%, var(--warn) 50%, var(--bad) 100%);
+    position: relative;
+    margin: 8px 0 12px;
+    opacity: .85;
+  }
+  .gauge-marker {
+    position: absolute;
+    top: -4px;
+    width: 4px; height: 18px;
+    background: var(--ink);
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left .5s ease;
+  }
+  .gauge-msg {
+    font-size: 14px;
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.45;
+  }
+  .gauge-verify {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  /* ---------- 7-day ribbon ---------- */
+  .ribbon {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .ribbon-day {
+    background: var(--cream-warm);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 4px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .15s, background .15s;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ribbon-day:hover { background: var(--amber-glow); }
+  .ribbon-day:active { transform: scale(.97); }
+  .ribbon-day.today { outline: 2px solid var(--honey); outline-offset: -2px; }
+  .ribbon-dow {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .ribbon-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    margin: 4px auto;
+    background: var(--mute);
+    box-shadow: 0 2px 4px rgba(0,0,0,.1);
+  }
+  .ribbon-dot.good { background: var(--good); }
+  .ribbon-dot.warn { background: var(--warn); }
+  .ribbon-dot.bad  { background: var(--bad); }
+  .ribbon-time {
+    font-size: 10px;
+    color: var(--ink-soft);
+    line-height: 1.2;
+  }
+  .ribbon-detail {
+    margin-top: 10px;
+    padding: 12px;
+    background: var(--cream-warm);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--ink);
+    display: none;
+  }
+  .ribbon-detail.show { display: block; }
+  .ribbon-detail .label { color: var(--ink-soft); font-size: 12px; }
+
+  /* ---------- Forage timeline ---------- */
+  .forage-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .forage-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--amber-glow);
+    color: var(--ink);
+    border: 1px solid var(--honey-pale);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .forage-tag.major { background: var(--honey-soft); border-color: var(--honey); }
+  .forage-tag.minor { background: var(--cream-warm); border-color: var(--line); color: var(--ink-soft); }
+  .forage-tag .flow-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--honey-deep);
+  }
+  .forage-tag.minor .flow-dot { background: var(--mute); }
+  .forage-block {
+    margin-top: 12px;
+  }
+  .forage-block-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .gdd-nudge {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--cream-warm);
+    border-left: 3px solid var(--honey);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .gdd-nudge strong { color: var(--honey-deep); }
+  .gdd-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+  .forage-headline {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--good-bg);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .typical-tag {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--mute-bg);
+    color: var(--ink-soft);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ---------- Colonies ---------- */
+  .hive-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  @media (max-width: 480px) {
+    .hive-grid { grid-template-columns: 1fr; }
+  }
+  .hive-card {
+    background: var(--cream-warm);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .hive-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
+  .hive-card::before {
+    content: "";
+    position: absolute;
+    right: -20px; bottom: -20px;
+    width: 80px; height: 80px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,4 92,28 92,72 50,96 8,72 8,28' fill='none' stroke='%23b87708' stroke-opacity='.15' stroke-width='3'/></svg>");
+    background-size: contain;
+  }
+  .hive-emoji {
+    font-size: 28px;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .hive-name {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--ink);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .hive-stats {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .hive-stats .stat-label { color: var(--ink-faint); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .hive-flag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 8px;
+  }
+  .hive-flag.high { background: var(--bad-bg); color: var(--bad); }
+  .hive-flag.moderate { background: var(--warn-bg); color: var(--warn); }
+  .hive-flag.nudge { background: var(--amber-glow); color: var(--honey-deep); }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px 16px;
+    color: var(--ink-soft);
+  }
+  .empty-state p { margin: 6px 0; }
+
+  /* ---------- Buttons ---------- */
+  button, .btn {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    background: var(--honey);
+    color: var(--ink);
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background .15s, transform .15s;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover, .btn:hover { background: var(--honey-soft); }
+  button:active, .btn:active { transform: scale(.97); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn-secondary:hover { background: var(--cream-warm); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .btn-full { width: 100%; }
+  .btn-small { padding: 8px 14px; font-size: 14px; min-height: 36px; }
+
+  /* ---------- Modal / sheet ---------- */
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(43, 33, 19, 0.5);
+    backdrop-filter: blur(4px);
+    display: none;
+    z-index: 50;
+    animation: fadeIn .2s;
+  }
+  .sheet-backdrop.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--paper);
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+    max-height: 92vh;
+    overflow-y: auto;
+    z-index: 51;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.18);
+    animation: sheetUp .25s ease-out;
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+  .sheet-handle {
+    width: 40px; height: 4px;
+    background: var(--mute);
+    border-radius: 2px;
+    margin: 0 auto 14px;
+  }
+  .sheet-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sheet-sub {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 18px;
+  }
+  .sheet-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--cream-warm);
+    color: var(--ink);
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+    min-height: 36px;
+  }
+
+  /* ---------- Forms ---------- */
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 16px;
+    padding: 12px 14px;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    min-height: 44px;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none;
+    border-color: var(--honey);
+    background: var(--paper);
+  }
+  .field textarea { min-height: 70px; resize: vertical; }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 6px;
+    background: var(--cream-warm);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+  }
+  .seg button {
+    background: transparent;
+    color: var(--ink-soft);
+    border: none;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    min-height: 40px;
+    box-shadow: none;
+  }
+  .seg button.active {
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .seg button:hover { background: rgba(255,255,255,.5); }
+
+  .number-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .number-input button {
+    width: 44px; height: 44px;
+    padding: 0;
+    font-size: 22px;
+    background: var(--cream-warm);
+    color: var(--ink);
+  }
+  .number-input input {
+    width: 70px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  /* ---------- Inspection log timeline ---------- */
+  .log-list {
+    margin-top: 10px;
+    padding: 0;
+    list-style: none;
+  }
+  .log-card {
+    background: var(--cream-warm);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    position: relative;
+  }
+  .log-date {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .log-date small { color: var(--ink-faint); font-weight: 400; }
+  .log-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .log-facts .fact {
+    background: var(--paper);
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+  }
+  .log-facts .fact.alert { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+  .log-facts .fact.warn  { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+  .log-facts .fact.ok    { color: var(--good); border-color: var(--good); }
+  .log-note {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .log-delete {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--ink-faint);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 8px;
+    min-height: 0;
+  }
+  .log-delete:hover { color: var(--bad); background: transparent; }
+
+  /* ---------- Search results ---------- */
+  .search-results {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .search-results li {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .search-results li:hover { background: var(--cream-warm); }
+
+  /* ---------- Error / loading ---------- */
+  .error-card {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+    color: var(--ink);
+  }
+  .error-card .card-title { color: var(--bad); }
+  .skeleton {
+    background: linear-gradient(90deg, var(--cream-warm) 25%, var(--amber-glow) 50%, var(--cream-warm) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: var(--radius-sm);
+    color: transparent;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+  .sk-line { height: 14px; margin: 6px 0; }
+  .sk-line.big { height: 28px; margin: 10px 0; }
+
+  /* ---------- Footer ---------- */
+  footer.app-footer {
+    text-align: center;
+    padding: 30px 18px 20px;
+    color: var(--ink-faint);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  footer.app-footer a { color: var(--honey-deep); }
+  footer.app-footer .honest {
+    font-style: italic;
+    margin-top: 6px;
+    max-width: 380px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- Tiny helpers ---------- */
+  .stack-2 > * + * { margin-top: 8px; }
+  .stack-3 > * + * { margin-top: 12px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .text-soft { color: var(--ink-soft); }
+  .text-faint { color: var(--ink-faint); font-size: 13px; }
+  .hidden { display: none !important; }
+
+  /* Focus rings — visible & friendly */
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .pill:focus-visible, .hive-card:focus-visible {
+    outline: 3px solid var(--honey);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="app-header">
+    <div class="brand">Hive Window <span class="bee">🐝</span></div>
+    <div class="header-meta">
+      <button class="pill" id="locationPill" type="button" aria-label="Change apiary location">
+        <span class="dot"></span>
+        <span id="locationLabel">Setting up…</span>
+      </button>
+      <span class="today-date" id="todayDate"></span>
+    </div>
+  </header>
+
+  <!-- ============== HERO: today's verdict + swarm gauge ============== -->
+  <section class="card hero" id="heroCard" aria-live="polite">
+    <div id="heroContent">
+      <div class="sk-line big skeleton" style="width:75%"></div>
+      <div class="sk-line skeleton" style="width:55%"></div>
+      <div class="sk-line skeleton" style="width:90%; height:60px; margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- ============== 7-day ribbon ============== -->
+  <section class="card">
+    <h2 class="card-title">The week ahead</h2>
+    <p class="card-sub">Inspection-suitability at a glance. Tap a day for detail.</p>
+    <div class="ribbon" id="ribbon" role="list"></div>
+    <div class="ribbon-detail" id="ribbonDetail" aria-live="polite"></div>
+  </section>
+
+  <!-- ============== Forage forecast ============== -->
+  <section class="card">
+    <h2 class="card-title">Forage <span class="typical-tag">Typical-year guide</span></h2>
+    <p class="card-sub">Approximate flowering windows for UK; varies by year and locality.</p>
+    <div id="forageBody">
+      <div class="sk-line skeleton" style="width:70%"></div>
+      <div class="sk-line skeleton" style="width:50%"></div>
+    </div>
+  </section>
+
+  <!-- ============== My colonies ============== -->
+  <section class="card">
+    <div class="row-between">
+      <h2 class="card-title" style="margin:0">My colonies</h2>
+      <button class="btn btn-secondary btn-small" id="addHiveBtn" type="button">+ Add hive</button>
+    </div>
+    <p class="card-sub">Your hives, your records — kept on this device.</p>
+    <div id="hiveList"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-ghost btn-small" id="exportBtn" type="button">Export data</button>
+      <button class="btn btn-ghost btn-small" id="importBtn" type="button">Import</button>
+      <input type="file" id="importFile" accept="application/json" class="hidden">
+    </div>
+  </section>
+
+  <footer class="app-footer">
+    Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).
+    <div class="honest">Guidance only — your inspection always overrules the app. Forage timings are typical-year estimates.</div>
+  </footer>
+</div>
+
+<!-- ============== Sheets / modals ============== -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+<!-- Location search sheet -->
+<div class="sheet hidden" id="locationSheet">
+  <div class="sheet-handle"></div>
+  <button class="sheet-close" type="button" aria-label="Close" data-close>×</button>
+  <h2 class="sheet-title">Where's your apiary?</h2>
+  <p class="sheet-sub">So we can read the weather over your bees. Saved on this device only.</p>
+  <div class="btn-row">
+    <button class="btn btn-full" id="useGeoBtn" type="button">Use my current location</button>
+  </div>
+  <div class="field" style="margin-top:18px">
+    <label for="searchInput">Or search a place</label>
+    <input id="searchInput" type="search" placeholder="village, town, postcode area…" autocomplete="off">
+  </div>
+  <ul class="search-results" id="searchResults"></ul>
+  <p class="text-faint" id="searchHint">Try a town or village name.</p>
+  <p class="text-faint" style="margin-top:14px; font-style:italic">Tip: geolocation gives the precise coordinates; search to label your apiary with a familiar place name.</p>
+</div>
+
+<!-- Hive detail sheet -->
+<div class="sheet hidden" id="hiveSheet">
+  <div class="sheet-handle"></div>
+  <button class="sheet-close" type="button" aria-label="Close" data-close>×</button>
+  <div id="hiveSheetContent"></div>
+</div>
+
+<!-- Add/edit inspection sheet -->
+<div class="sheet hidden" id="inspectionSheet">
+  <div class="sheet-handle"></div>
+  <button class="sheet-close" type="button" aria-label="Close" data-close>×</button>
+  <h2 class="sheet-title" id="inspectionTitle">New inspection</h2>
+  <p class="sheet-sub" id="inspectionSub"></p>
+  <form id="inspectionForm" class="stack-3">
+    <div class="field">
+      <label for="iDate">Date</label>
+      <input id="iDate" type="date" required>
+    </div>
+    <div class="field">
+      <label>Queen seen?</label>
+      <div class="seg" data-name="queenSeen">
+        <button type="button" data-v="y">Yes</button>
+        <button type="button" data-v="n">No</button>
+        <button type="button" data-v="-">Didn't look</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Eggs seen?</label>
+      <div class="seg" data-name="eggsSeen">
+        <button type="button" data-v="y">Yes</button>
+        <button type="button" data-v="n">No</button>
+        <button type="button" data-v="-">—</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Queen cells</label>
+      <div class="seg" data-name="queenCells">
+        <button type="button" data-v="none">None</button>
+        <button type="button" data-v="cups">Play cups</button>
+        <button type="button" data-v="charged">Charged / sealed</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Brood pattern</label>
+      <div class="seg" data-name="broodPattern">
+        <button type="button" data-v="good">Good</button>
+        <button type="button" data-v="patchy">Patchy</button>
+        <button type="button" data-v="-">—</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Temperament</label>
+      <div class="seg" data-name="temperament">
+        <button type="button" data-v="calm">Calm</button>
+        <button type="button" data-v="testy">A bit testy</button>
+        <button type="button" data-v="hot">Hot</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Stores</label>
+      <div class="seg" data-name="stores">
+        <button type="button" data-v="plenty">Plenty</button>
+        <button type="button" data-v="ok">OK</button>
+        <button type="button" data-v="low">Low</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Space for the colony</label>
+      <div class="seg" data-name="space">
+        <button type="button" data-v="room">Room to grow</button>
+        <button type="button" data-v="full">Getting full</button>
+        <button type="button" data-v="none">No space</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="iSupers">Supers on the hive</label>
+      <div class="number-input">
+        <button type="button" id="supersDown" aria-label="Decrease">−</button>
+        <input id="iSupers" type="number" min="0" max="20" value="0" inputmode="numeric">
+        <button type="button" id="supersUp" aria-label="Increase">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="iNote">Notes (anything else)</label>
+      <textarea id="iNote" placeholder="Added a super, did a shook swarm, treated for varroa…"></textarea>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-full">Save inspection</button>
+    </div>
+  </form>
+</div>
+
+<!-- Add hive sheet -->
+<div class="sheet hidden" id="addHiveSheet">
+  <div class="sheet-handle"></div>
+  <button class="sheet-close" type="button" aria-label="Close" data-close>×</button>
+  <h2 class="sheet-title">Add a hive</h2>
+  <p class="sheet-sub">Give her a name. (She deserves one.)</p>
+  <form id="addHiveForm" class="stack-3">
+    <div class="field">
+      <label for="hName">Name</label>
+      <input id="hName" type="text" placeholder="e.g. Marigold, The Big Yellow…" required maxlength="40">
+    </div>
+    <div class="field">
+      <label>Marker</label>
+      <div class="seg" data-name="hEmoji">
+        <button type="button" data-v="🐝">🐝</button>
+        <button type="button" data-v="🌻">🌻</button>
+        <button type="button" data-v="🌼">🌼</button>
+        <button type="button" data-v="🍯">🍯</button>
+        <button type="button" data-v="🌷">🌷</button>
+        <button type="button" data-v="🌿">🌿</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-full">Add hive</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* ============================================================
+   HIVE WINDOW — single-file vanilla JS
+   ============================================================
+   Architecture:
+   - State: localStorage under HW_KEY (versioned)
+   - One Open-Meteo fetch with 8s timeout
+   - Scoring functions are pure; data is the substrate
+   - Honesty is enforced in COPY: never assert flowering,
+     never assert swarm; always frame as guidance + verify
+
+   Scoring weights live in CONFIG below — tune freely.
+   Forage calendar lives in FORAGE — extend with local knowledge.
+
+   TODO (out of scope for v1; design hooks left in place):
+     - Hive weight / scale input per hive (would feed forage flow
+       confidence and weight-loss alerts for swarming)
+     - Varroa treatment timing (Oxalic, Apivar windows by season
+       + brood-status from log)
+   ============================================================ */
+
+  const HW_KEY = 'hive-window/v1';
+  const APP_VERSION = '1.0.0';
+
+  // ---- Tunable scoring weights & thresholds -----------------
+  const CONFIG = {
+    inspection: {
+      tempIdealMin: 15, tempAcceptableMin: 12, tempHot: 30,
+      windCalm: 15, windMarginal: 25,
+      precipProbMax: 30,
+      midDayBiasStart: 10, midDayBiasEnd: 16, // peak hours
+      weights: { temp: 0.35, precip: 0.30, wind: 0.20, daylight: 0.15 },
+      goodThreshold: 70, marginalThreshold: 45,
+    },
+    swarm: {
+      // Season factor by month (Northern Hemisphere UK)
+      season: { 1:0.0, 2:0.0, 3:0.05, 4:0.35, 5:0.95, 6:1.0, 7:0.7, 8:0.3, 9:0.1, 10:0.05, 11:0.0, 12:0.0 },
+      // weather: count days with mean>=16 & dry in past 5 + next 5; threshold tuned
+      weatherSettledTemp: 16,
+      weatherSettledPrecip: 1.0, // mm/day under this counts as dry
+      // colony: queen cell weights — charged dominates
+      colonyChargedDays: 14, // recent window
+      // Levels
+      moderateMin: 0.30, highMin: 0.60,
+    },
+    gdd: {
+      base: 10,
+      startMonth: 3, startDay: 1, // Mar 1
+      // Typical accumulated GDD by date for UK (~52°N central England)
+      // — approximate landmarks; interpolated linearly. Comment freely.
+      typicalCurve: [
+        { m:3, d:1,  v:0 },
+        { m:3, d:31, v:10 },
+        { m:4, d:30, v:55 },
+        { m:5, d:31, v:160 },
+        { m:6, d:30, v:310 },
+        { m:7, d:31, v:510 },
+        { m:8, d:31, v:720 },
+        { m:9, d:30, v:870 },
+        { m:10,d:31, v:950 },
+      ],
+      warmThreshold: 1.15, // running >=15% above typical = warm
+      coolThreshold: 0.85, // <=15% below typical = cool
+    },
+  };
+
+  // ---- Forage calendar (typical UK; tune with local knowledge) ----
+  // Day-of-year ranges (1..366). Major flows marked.
+  const FORAGE = [
+    { name: 'Hazel',          range: [15, 75],   major: false, note: 'pollen only' },
+    { name: 'Snowdrop',       range: [20, 70],   major: false, note: 'pollen' },
+    { name: 'Crocus',         range: [50, 85],   major: false, note: 'pollen' },
+    { name: 'Willow',         range: [55, 110],  major: false, note: 'pollen & some nectar' },
+    { name: 'Blackthorn',     range: [70, 110],  major: false },
+    { name: 'Dandelion',      range: [85, 145],  major: true  },
+    { name: 'Fruit blossom',  range: [95, 135],  major: true  },
+    { name: 'Oilseed rape',   range: [100, 140], major: true,  note: 'where grown' },
+    { name: 'Hawthorn',       range: [125, 160], major: false },
+    { name: 'Sycamore',       range: [120, 155], major: false },
+    { name: 'Horse chestnut', range: [125, 155], major: false },
+    { name: 'Field beans',    range: [140, 180], major: false, note: 'where grown' },
+    { name: 'Lime / linden',  range: [165, 200], major: true  },
+    { name: 'Bramble',        range: [155, 220], major: true  },
+    { name: 'White clover',   range: [150, 240], major: false },
+    { name: 'Rosebay willowherb', range: [180, 230], major: false },
+    { name: 'Heather (ling)', range: [215, 260], major: true,  note: 'where present' },
+    { name: 'Himalayan balsam', range: [210, 270], major: false, note: 'where present' },
+    { name: 'Ivy',            range: [250, 305], major: true,  note: 'last flow' },
+  ];
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(HW_KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
+      if (s.version !== 1) return defaultState();
+      return s;
+    } catch (e) { return defaultState(); }
+  }
+  function defaultState() {
+    return { version: 1, location: null, hives: [] };
+  }
+  function saveState() {
+    try { localStorage.setItem(HW_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  let state = loadState();
+
+  // ============================================================
+  // UTIL
+  // ============================================================
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+  function fmtDate(d) {
+    return d.toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long' });
+  }
+  function fmtDateShort(d) {
+    return d.toLocaleDateString(undefined, { day:'numeric', month:'short' });
+  }
+  function fmtDow(d) {
+    return d.toLocaleDateString(undefined, { weekday:'short' });
+  }
+  function fmtTimeRange(startH, endH) {
+    const fmt = h => {
+      const hr = h % 24;
+      const am = hr < 12;
+      const h12 = (hr % 12) === 0 ? 12 : (hr % 12);
+      return `${h12}${am?'am':'pm'}`;
+    };
+    return `${fmt(startH)}–${fmt(endH)}`;
+  }
+  function daysBetween(a, b) {
+    const A = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    const B = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((B - A) / 86400000);
+  }
+  function dayOfYear(d) {
+    const start = new Date(d.getFullYear(), 0, 0);
+    return Math.floor((d - start) / 86400000);
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  // Render today's date in header
+  $('#todayDate').textContent = fmtDate(new Date());
+
+  // ============================================================
+  // LOCATION
+  // ============================================================
+  const locationPill = $('#locationPill');
+  const locationLabel = $('#locationLabel');
+  locationPill.addEventListener('click', () => {
+    $('#useGeoBtn').textContent = 'Use my current location';
+    $('#useGeoBtn').disabled = false;
+    $('#searchInput').value = '';
+    $('#searchResults').innerHTML = '';
+    $('#searchHint').textContent = 'Try a town or village name.';
+    openSheet('locationSheet');
+  });
+
+  function updateLocationLabel() {
+    if (state.location) {
+      locationLabel.textContent = state.location.name;
+    } else {
+      locationLabel.textContent = 'Set your apiary';
+    }
+  }
+
+  $('#useGeoBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      $('#searchHint').textContent = "Your browser can't share location. Try the search instead.";
+      return;
+    }
+    $('#useGeoBtn').textContent = 'Locating…';
+    $('#useGeoBtn').disabled = true;
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const { latitude, longitude } = pos.coords;
+        // Reverse-geocode lightly via search API: use forward-search of nearest cell name?
+        // To stay honest and zero-fab, just label as coordinates + offer rename via search.
+        const name = `Lat ${latitude.toFixed(2)}, Lon ${longitude.toFixed(2)}`;
+        setLocation({ lat: latitude, lon: longitude, name });
+        closeSheets();
+        refreshAll();
+      },
+      err => {
+        $('#useGeoBtn').textContent = 'Use my current location';
+        $('#useGeoBtn').disabled = false;
+        $('#searchHint').textContent = "Couldn't read location. Search for your place instead.";
+      },
+      { timeout: 8000, maximumAge: 600000 }
+    );
+  });
+
+  function setLocation(loc) {
+    state.location = loc;
+    saveState();
+    updateLocationLabel();
+  }
+
+  // Search
+  const searchInput = $('#searchInput');
+  const searchResults = $('#searchResults');
+  let searchTimer;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = searchInput.value.trim();
+    if (q.length < 2) {
+      searchResults.innerHTML = '';
+      $('#searchHint').textContent = 'Try a town or village name.';
+      return;
+    }
+    searchTimer = setTimeout(() => doSearch(q), 250);
+  });
+
+  async function doSearch(q) {
+    $('#searchHint').textContent = 'Searching…';
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`, { signal: ctrl.signal });
+      clearTimeout(t);
+      const json = await r.json();
+      const results = json.results || [];
+      if (!results.length) {
+        searchResults.innerHTML = '';
+        $('#searchHint').textContent = 'No matches. Try a different spelling or a nearby town.';
+        return;
+      }
+      $('#searchHint').textContent = '';
+      searchResults.innerHTML = results.map(r => {
+        const place = [r.name, r.admin2, r.admin1, r.country].filter(Boolean).join(', ');
+        return `<li data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${place.replace(/"/g,'&quot;')}">${place}</li>`;
+      }).join('');
+      $$('#searchResults li').forEach(li => {
+        li.addEventListener('click', () => {
+          setLocation({
+            lat: parseFloat(li.dataset.lat),
+            lon: parseFloat(li.dataset.lon),
+            name: li.dataset.name,
+          });
+          closeSheets();
+          refreshAll();
+        });
+      });
+    } catch (e) {
+      $('#searchHint').textContent = "Couldn't reach the search service. Try again in a moment.";
+    }
+  }
+
+  // ============================================================
+  // SHEETS
+  // ============================================================
+  const backdrop = $('#sheetBackdrop');
+  function openSheet(id) {
+    closeSheets(true);
+    backdrop.classList.add('show');
+    const el = document.getElementById(id);
+    el.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheets(keepBackdrop=false) {
+    $$('.sheet').forEach(s => s.classList.add('hidden'));
+    if (!keepBackdrop) backdrop.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  backdrop.addEventListener('click', () => closeSheets());
+  document.addEventListener('click', e => {
+    if (e.target.matches('[data-close]')) closeSheets();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSheets();
+  });
+
+  // ============================================================
+  // WEATHER
+  // ============================================================
+  let weather = null;
+  let weatherError = null;
+
+  async function fetchWeather() {
+    if (!state.location) return;
+    weather = null;
+    weatherError = null;
+    const { lat, lon } = state.location;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      `&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,weather_code,is_day` +
+      `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset` +
+      `&past_days=31&forecast_days=7&timezone=auto`;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error('Weather service responded ' + r.status);
+      weather = await r.json();
+    } catch (e) {
+      weatherError = (e && e.name === 'AbortError')
+        ? 'Weather request timed out. Check your connection and try again.'
+        : 'Could not reach the weather service. Try again in a moment.';
+    }
+  }
+
+  // Sum hourly precipitation for a given local date string (YYYY-MM-DD).
+  // Returns null if no hours found or all null.
+  function sumHourlyForDate(dayKey) {
+    if (!weather || !weather.hourly || !weather.hourly.precipitation) return null;
+    const H = weather.hourly;
+    let total = 0, seen = false;
+    for (let i = 0; i < H.time.length; i++) {
+      if (!H.time[i].startsWith(dayKey)) continue;
+      const v = H.precipitation[i];
+      if (v != null) { total += v; seen = true; }
+    }
+    return seen ? total : null;
+  }
+
+  // Index of today in daily arrays (matching today's local YYYY-MM-DD)
+  function todayDailyIndex(dailyTimes) {
+    const today = new Date();
+    const key = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    for (let i = 0; i < dailyTimes.length; i++) {
+      if (dailyTimes[i] === key) return i;
+    }
+    return -1;
+  }
+
+  // ============================================================
+  // SCORING — INSPECTION WINDOW
+  // ============================================================
+  function scoreHour({ temp, precip, precipProb, wind, isDaylight, hour }) {
+    if (temp == null || wind == null) return null;
+
+    // Temperature
+    let tScore;
+    const ti = CONFIG.inspection;
+    if (temp >= ti.tempIdealMin && temp <= ti.tempHot - 2) {
+      tScore = 100;
+    } else if (temp >= ti.tempAcceptableMin && temp < ti.tempIdealMin) {
+      tScore = 50 + (temp - ti.tempAcceptableMin) / (ti.tempIdealMin - ti.tempAcceptableMin) * 30; // 50..80
+    } else if (temp > ti.tempHot - 2 && temp <= ti.tempHot + 3) {
+      tScore = 60;
+    } else if (temp > ti.tempHot + 3) {
+      tScore = 25;
+    } else {
+      tScore = Math.max(0, (temp - 5) * 8); // <12 cold
+    }
+
+    // Precipitation
+    let pScore;
+    if ((precip || 0) > 0.2) pScore = 0;
+    else if ((precipProb || 0) > 70) pScore = 15;
+    else if ((precipProb || 0) > CONFIG.inspection.precipProbMax) pScore = 50;
+    else pScore = 100;
+
+    // Wind
+    let wScore;
+    if (wind < ti.windCalm) wScore = 100;
+    else if (wind < ti.windMarginal) wScore = 100 - (wind - ti.windCalm) * 5; // 100→50
+    else wScore = Math.max(0, 50 - (wind - ti.windMarginal) * 4);
+
+    // Daylight + midday bias
+    let dScore;
+    if (!isDaylight) dScore = 0;
+    else if (hour >= ti.midDayBiasStart && hour <= ti.midDayBiasEnd) dScore = 100;
+    else dScore = 60;
+
+    const w = ti.weights;
+    const total = tScore*w.temp + pScore*w.precip + wScore*w.wind + dScore*w.daylight;
+
+    return { total, tScore, pScore, wScore, dScore };
+  }
+
+  // Score all hours for a given local date (YYYY-MM-DD)
+  function scoreDay(dayKey) {
+    if (!weather) return null;
+    const H = weather.hourly;
+    const out = { hours: [], best: null, bestScore: 0, daylight: [] };
+    for (let i = 0; i < H.time.length; i++) {
+      if (!H.time[i].startsWith(dayKey)) continue;
+      const hour = parseInt(H.time[i].slice(11, 13), 10);
+      const s = scoreHour({
+        temp: H.temperature_2m[i],
+        precip: H.precipitation ? H.precipitation[i] : 0,
+        precipProb: H.precipitation_probability ? H.precipitation_probability[i] : 0,
+        wind: H.wind_speed_10m[i],
+        isDaylight: !!H.is_day[i],
+        hour,
+      });
+      if (!s) continue;
+      out.hours.push({ hour, ...s, isDaylight: !!H.is_day[i],
+                      temp: H.temperature_2m[i], wind: H.wind_speed_10m[i],
+                      precip: H.precipitation ? H.precipitation[i] : 0,
+                      precipProb: H.precipitation_probability ? H.precipitation_probability[i] : 0 });
+      if (H.is_day[i]) out.daylight.push(out.hours[out.hours.length-1]);
+    }
+    // best contiguous window: find best 2h+ run above marginal threshold
+    const g = CONFIG.inspection.goodThreshold;
+    const m = CONFIG.inspection.marginalThreshold;
+    const day = out.daylight;
+    let bestRun = null;
+    for (let i = 0; i < day.length; i++) {
+      if (day[i].total < m) continue;
+      let j = i;
+      let sumScore = 0;
+      while (j < day.length && day[j].total >= m) { sumScore += day[j].total; j++; }
+      const length = j - i;
+      if (length >= 1) {
+        const avg = sumScore / length;
+        const run = { start: day[i].hour, end: day[j-1].hour + 1, avg, length, peak: Math.max(...day.slice(i,j).map(h => h.total)) };
+        if (!bestRun || run.avg > bestRun.avg || (Math.abs(run.avg-bestRun.avg)<2 && run.length > bestRun.length)) {
+          bestRun = run;
+        }
+      }
+      i = j;
+    }
+    out.best = bestRun;
+    out.bestScore = bestRun ? bestRun.avg : (day.length ? Math.max(...day.map(h => h.total)) : 0);
+    return out;
+  }
+
+  function verdictForScore(avg) {
+    const g = CONFIG.inspection.goodThreshold;
+    const m = CONFIG.inspection.marginalThreshold;
+    if (avg >= g) return 'good';
+    if (avg >= m) return 'warn';
+    return 'bad';
+  }
+
+  function summarizeHour(h) {
+    const bits = [];
+    bits.push(`${Math.round(h.temp)}°C`);
+    if (h.wind < CONFIG.inspection.windCalm) bits.push('light wind');
+    else if (h.wind < CONFIG.inspection.windMarginal) bits.push(`${Math.round(h.wind)} km/h wind`);
+    else bits.push(`gusty ${Math.round(h.wind)} km/h`);
+    if ((h.precip||0) > 0.2) bits.push('rain');
+    else if ((h.precipProb||0) > CONFIG.inspection.precipProbMax) bits.push(`${Math.round(h.precipProb)}% rain chance`);
+    else bits.push('dry');
+    return bits.join(', ');
+  }
+
+  // ============================================================
+  // SCORING — SWARM RISK
+  // ============================================================
+  function recentInspections(hive, days) {
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - days);
+    return (hive.inspections || []).filter(i => new Date(i.date) >= cutoff)
+      .sort((a,b) => new Date(b.date) - new Date(a.date));
+  }
+
+  function computeSwarmRisk() {
+    const sw = CONFIG.swarm;
+    const month = new Date().getMonth() + 1;
+    const seasonFactor = sw.season[month] || 0;
+
+    // weather factor — count warm + dry days in past 5 & next 5
+    let weatherFactor = 0;
+    let settledCount = 0;
+    if (weather) {
+      const D = weather.daily;
+      const todayIdx = todayDailyIndex(D.time);
+      const start = Math.max(0, todayIdx - 5);
+      const end = Math.min(D.time.length - 1, todayIdx + 5);
+      let total = 0;
+      for (let i = start; i <= end; i++) {
+        total++;
+        const tmax = D.temperature_2m_max[i];
+        const tmin = D.temperature_2m_min[i];
+        if (tmax == null || tmin == null) continue;
+        const tmean = (tmax + tmin) / 2;
+        const dailyPrecip = sumHourlyForDate(D.time[i]);
+        const dry = dailyPrecip == null ? true : dailyPrecip < sw.weatherSettledPrecip;
+        if (tmean >= sw.weatherSettledTemp && dry) {
+          settledCount++;
+        }
+      }
+      weatherFactor = total > 0 ? settledCount / total : 0;
+    }
+
+    // colony factor — across all hives
+    let colonyFactor = 0;
+    let colonyMsg = '';
+    let hardOverride = false;
+    let overrideHive = null;
+    let overrideDate = null;
+    for (const hive of state.hives) {
+      const recent = recentInspections(hive, sw.colonyChargedDays);
+      for (const ins of recent) {
+        if (ins.queenCells === 'charged') {
+          hardOverride = true;
+          if (!overrideHive) { overrideHive = hive; overrideDate = ins.date; }
+        } else if (ins.queenCells === 'cups') {
+          colonyFactor = Math.max(colonyFactor, 0.35);
+        }
+        if (ins.space === 'none') colonyFactor = Math.max(colonyFactor, 0.30);
+        else if (ins.space === 'full') colonyFactor = Math.max(colonyFactor, 0.20);
+      }
+    }
+
+    const combined = seasonFactor * 0.45 + weatherFactor * 0.35 + colonyFactor * 0.20;
+    let score = combined;
+    let level = 'low';
+    if (hardOverride) { level = 'high'; score = 1.0; }
+    else if (score >= sw.highMin) level = 'high';
+    else if (score >= sw.moderateMin) level = 'moderate';
+
+    // Compose plain-English message — honest, never asserting.
+    let msg = '';
+    if (hardOverride) {
+      const d = new Date(overrideDate);
+      msg = `You logged charged queen cells at ${overrideHive.name} on ${fmtDateShort(d)}. Swarming likely imminent — act now (split, demaree, or move the queen).`;
+    } else {
+      const parts = [];
+      if (seasonFactor >= 0.9) parts.push('peak swarm season');
+      else if (seasonFactor >= 0.5) parts.push('swarm season under way');
+      else if (seasonFactor >= 0.2) parts.push('shoulder of swarm season');
+      else parts.push('outside main swarm season');
+
+      if (weatherFactor >= 0.6) parts.push('a warm settled spell');
+      else if (weatherFactor >= 0.3) parts.push('mixed weather, some warm days');
+      else parts.push('mostly cool / unsettled');
+
+      if (colonyFactor >= 0.3) parts.push('your recent notes flag space or play cups');
+
+      msg = parts.join('; ') + '.';
+    }
+
+    return { level, score, seasonFactor, weatherFactor, colonyFactor, hardOverride, msg, settledCount, overrideHive, overrideDate };
+  }
+
+  // ============================================================
+  // GDD
+  // ============================================================
+  function typicalGddOn(date) {
+    // Linear interpolation between curve points; both within current year.
+    const year = date.getFullYear();
+    const curve = CONFIG.gdd.typicalCurve.map(p => ({
+      t: new Date(year, p.m-1, p.d).getTime(),
+      v: p.v,
+    })).sort((a,b) => a.t - b.t);
+    const T = date.getTime();
+    if (T <= curve[0].t) return 0;
+    if (T >= curve[curve.length-1].t) return curve[curve.length-1].v;
+    for (let i = 0; i < curve.length - 1; i++) {
+      if (T >= curve[i].t && T <= curve[i+1].t) {
+        const frac = (T - curve[i].t) / (curve[i+1].t - curve[i].t);
+        return curve[i].v + (curve[i+1].v - curve[i].v) * frac;
+      }
+    }
+    return 0;
+  }
+
+  function computeGdd() {
+    if (!weather || !weather.daily) return null;
+    const D = weather.daily;
+    const today = new Date();
+    const seasonStart = new Date(today.getFullYear(), CONFIG.gdd.startMonth - 1, CONFIG.gdd.startDay);
+    let accum = 0;
+    let firstDate = null;
+    let daysCounted = 0;
+    for (let i = 0; i < D.time.length; i++) {
+      const d = new Date(D.time[i]);
+      if (d < seasonStart) continue;
+      if (d > today) break; // only past + today
+      const tmax = D.temperature_2m_max[i];
+      const tmin = D.temperature_2m_min[i];
+      if (tmax == null || tmin == null) continue;
+      const tmean = (tmax + tmin) / 2;
+      const gdd = Math.max(0, tmean - CONFIG.gdd.base);
+      accum += gdd;
+      daysCounted++;
+      if (!firstDate) firstDate = d;
+    }
+    const typical = typicalGddOn(today);
+    const ratio = typical > 5 ? accum / typical : null;
+    let direction = 'normal';
+    if (ratio != null) {
+      if (ratio >= CONFIG.gdd.warmThreshold) direction = 'warm';
+      else if (ratio <= CONFIG.gdd.coolThreshold) direction = 'cool';
+    }
+    // Honesty about coverage: if firstDate > seasonStart, data didn't reach March 1
+    const reachedStart = firstDate && firstDate.getTime() <= seasonStart.getTime() + 86400000;
+    return { accum: Math.round(accum), typical: Math.round(typical), ratio, direction, daysCounted, reachedStart, firstDate };
+  }
+
+  // ============================================================
+  // FORAGE
+  // ============================================================
+  function forageNow() {
+    const doy = dayOfYear(new Date());
+    const onNow = [], soon = [];
+    for (const f of FORAGE) {
+      if (doy >= f.range[0] && doy <= f.range[1]) onNow.push(f);
+      else if (f.range[0] > doy && f.range[0] - doy <= 28) soon.push(f);
+    }
+    soon.sort((a,b) => a.range[0] - b.range[0]);
+    return { onNow, soon: soon.slice(0, 4) };
+  }
+
+  // ============================================================
+  // RENDERING
+  // ============================================================
+  function renderHero() {
+    const hc = $('#heroContent');
+    if (weatherError) {
+      $('#heroCard').classList.add('error-card');
+      hc.innerHTML = `
+        <div class="card-title">Couldn't fetch the weather</div>
+        <p class="why-line">${weatherError}</p>
+        <div class="btn-row"><button class="btn" id="retryBtn">Try again</button></div>`;
+      $('#retryBtn').addEventListener('click', refreshAll);
+      return;
+    }
+    $('#heroCard').classList.remove('error-card');
+
+    if (!state.location) {
+      hc.innerHTML = `
+        <div class="card-title">Welcome to Hive Window 🐝</div>
+        <p class="why-line">Set your apiary location and I'll read the weather over your bees and help you choose good inspection days.</p>
+        <div class="btn-row"><button class="btn" id="setupLocBtn">Set apiary location</button></div>`;
+      $('#setupLocBtn').addEventListener('click', () => openSheet('locationSheet'));
+      return;
+    }
+
+    if (!weather) {
+      hc.innerHTML = `<div class="sk-line big skeleton" style="width:75%"></div>
+        <div class="sk-line skeleton" style="width:55%"></div>
+        <div class="sk-line skeleton" style="width:90%; height:60px; margin-top:14px;"></div>`;
+      return;
+    }
+
+    const todayKey = (() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    })();
+    const today = scoreDay(todayKey);
+    let verdictHtml = '';
+    if (today && today.best && today.best.avg >= CONFIG.inspection.goodThreshold) {
+      const v = today.best;
+      // pick a representative hour near middle
+      const midH = Math.floor((v.start + v.end) / 2);
+      const repIdx = today.hours.findIndex(h => h.hour === midH);
+      const rep = repIdx >= 0 ? today.hours[repIdx] : today.daylight[Math.floor(today.daylight.length/2)];
+      verdictHtml = `
+        <div class="verdict-line good">Good inspection window today: ${fmtTimeRange(v.start, v.end)}</div>
+        <p class="why-line">${rep ? summarizeHour(rep) : ''} — bees flying well.</p>`;
+    } else if (today && today.best) {
+      const v = today.best;
+      const rep = today.hours.find(h => h.hour === Math.floor((v.start+v.end)/2)) || today.daylight[0];
+      verdictHtml = `
+        <div class="verdict-line warn">Marginal window today: ${fmtTimeRange(v.start, v.end)}</div>
+        <p class="why-line">${rep ? summarizeHour(rep) : ''} — workable, but go gently; close up quickly if needed.</p>`;
+    } else {
+      // find next good day
+      const next = findNextGoodDay();
+      if (next) {
+        verdictHtml = `
+          <div class="verdict-line bad">Not today — conditions are against it.</div>
+          <p class="why-line">Next good window: <strong>${next.label}</strong>${next.timeStr ? `, ${next.timeStr}` : ''}.</p>`;
+      } else {
+        verdictHtml = `
+          <div class="verdict-line bad">Not today — conditions are against it.</div>
+          <p class="why-line">No clearly good window in the next 7 days. Keep checking — weather shifts.</p>`;
+      }
+    }
+
+    const sw = computeSwarmRisk();
+    const swPct = Math.round(clamp(sw.score, 0.04, 0.96) * 100);
+    hc.innerHTML = verdictHtml + `
+      <div class="gauge ${sw.level}">
+        <div class="gauge-header">
+          <div class="gauge-title">Swarm risk</div>
+          <div class="gauge-level">${sw.level}</div>
+        </div>
+        <div class="gauge-bar"><div class="gauge-marker" style="left: ${swPct}%"></div></div>
+        <p class="gauge-msg">${sw.msg}</p>
+        <p class="gauge-verify">${sw.hardOverride
+          ? "The app doesn't know what's inside the hive — your eyes do. Confirm before acting."
+          : "Conditions suggest this risk — only an inspection for queen cells can confirm."}
+        </p>
+      </div>`;
+  }
+
+  function findNextGoodDay() {
+    if (!weather) return null;
+    const D = weather.daily.time;
+    const today = new Date();
+    for (let i = 1; i < 7; i++) {
+      const d = new Date(today); d.setDate(today.getDate() + i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      if (!D.includes(key)) continue;
+      const s = scoreDay(key);
+      if (s && s.best && s.best.avg >= CONFIG.inspection.goodThreshold) {
+        return { label: fmtDate(d), timeStr: fmtTimeRange(s.best.start, s.best.end) };
+      }
+    }
+    // fall back to first marginal
+    for (let i = 1; i < 7; i++) {
+      const d = new Date(today); d.setDate(today.getDate() + i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const s = scoreDay(key);
+      if (s && s.best) {
+        return { label: fmtDate(d) + ' (marginal)', timeStr: fmtTimeRange(s.best.start, s.best.end) };
+      }
+    }
+    return null;
+  }
+
+  function renderRibbon() {
+    const ribbon = $('#ribbon');
+    if (!weather) {
+      ribbon.innerHTML = Array.from({length:7}).map(() =>
+        `<div class="ribbon-day"><div class="sk-line skeleton" style="width:60%; height:10px"></div><div class="sk-line skeleton" style="width:50%; height:18px; border-radius:50%"></div><div class="sk-line skeleton" style="width:70%; height:8px"></div></div>`
+      ).join('');
+      return;
+    }
+    const today = new Date();
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today); d.setDate(today.getDate() + i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const s = scoreDay(key);
+      let dotClass = 'mute', timeStr = '—';
+      if (s && s.best) {
+        const v = verdictForScore(s.best.avg);
+        dotClass = v;
+        timeStr = fmtTimeRange(s.best.start, s.best.end);
+      }
+      html += `
+        <div class="ribbon-day ${i===0?'today':''}" data-key="${key}" role="listitem" tabindex="0">
+          <div class="ribbon-dow">${i===0 ? 'Today' : fmtDow(d)}</div>
+          <div class="ribbon-dot ${dotClass}" title="${dotClass}"></div>
+          <div class="ribbon-time">${timeStr}</div>
+        </div>`;
+    }
+    ribbon.innerHTML = html;
+    $$('#ribbon .ribbon-day').forEach(el => {
+      el.addEventListener('click', () => showRibbonDetail(el.dataset.key));
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showRibbonDetail(el.dataset.key); }
+      });
+    });
+  }
+
+  function showRibbonDetail(key) {
+    const s = scoreDay(key);
+    const det = $('#ribbonDetail');
+    const d = new Date(key);
+    if (!s) { det.classList.remove('show'); return; }
+    const v = s.best ? verdictForScore(s.best.avg) : 'bad';
+    const summary = s.best
+      ? `Best ${fmtTimeRange(s.best.start, s.best.end)} — ${verdictLabel(v)}.`
+      : 'No usable window in daylight hours.';
+    // Build hourly mini summary for daylight hours
+    const hours = s.daylight.map(h => `
+      <span class="fact ${verdictForScore(h.total)==='good'?'ok':verdictForScore(h.total)==='warn'?'warn':'alert'}">
+        ${h.hour}:00 ${Math.round(h.temp)}°C
+      </span>`).join('');
+    det.innerHTML = `
+      <div style="font-weight:600; margin-bottom:6px">${fmtDate(d)}</div>
+      <div style="margin-bottom:8px">${summary}</div>
+      <div class="log-facts">${hours}</div>
+      <div class="text-faint" style="margin-top:6px">Hourly outlook: temp + conditions. Tap another day to swap.</div>`;
+    det.classList.add('show');
+  }
+  function verdictLabel(v) {
+    return v === 'good' ? 'good window' : v === 'warn' ? 'marginal — go gently' : 'poor';
+  }
+
+  function renderForage() {
+    const body = $('#forageBody');
+    const { onNow, soon } = forageNow();
+    const gdd = computeGdd();
+
+    let headline = '';
+    if (onNow.length && gdd) {
+      const majors = onNow.filter(f => f.major);
+      if (majors.length) {
+        const m = majors[0];
+        const dir = gdd.direction;
+        const dirText = dir === 'warm' ? 'spring is running warm' : dir === 'cool' ? 'spring is running cool' : 'temperatures are about normal';
+        headline = `${m.name} <em>typically</em> in flow now, and ${dirText} — a flow may be on; check your supers are ready.`;
+      }
+    }
+
+    const renderTags = items => items.length
+      ? items.map(f => `<span class="forage-tag ${f.major?'major':'minor'}">
+            <span class="flow-dot"></span>${f.name}${f.note ? ` <span class="text-faint" style="font-size:11px">· ${f.note}</span>` : ''}
+          </span>`).join('')
+      : `<span class="text-faint">Nothing notable in the calendar.</span>`;
+
+    let gddHtml = '';
+    if (gdd) {
+      const dirCopy = {
+        warm: `<strong>Spring is running warm</strong> — forage may come a little earlier than the typical calendar this year.`,
+        cool: `<strong>Spring is running cool</strong> — forage may come a little later than the typical calendar this year.`,
+        normal: `<strong>About average</strong> — typical timings look about right this year.`,
+      }[gdd.direction];
+      const coverage = gdd.reachedStart
+        ? `accumulated since 1 March`
+        : `accumulating since ${gdd.firstDate ? fmtDateShort(gdd.firstDate) : 'data start'} (history doesn't reach 1 March yet — honest partial)`;
+      gddHtml = `
+        <div class="gdd-nudge">
+          ${dirCopy}
+          <div class="gdd-meta">
+            GDD base 10°C: <strong>${gdd.accum}</strong> ${coverage}.
+            Typical for today: ~${gdd.typical}. ${gdd.ratio != null ? `Ratio ${(gdd.ratio*100).toFixed(0)}%.` : ''}
+          </div>
+        </div>`;
+    } else if (state.location) {
+      gddHtml = `<div class="gdd-nudge">Once weather loads, the warm/cool nudge appears here.</div>`;
+    }
+
+    body.innerHTML = `
+      ${headline ? `<div class="forage-headline">${headline}</div>` : ''}
+      <div class="forage-block">
+        <div class="forage-block-title">Typically on now</div>
+        <div class="forage-row">${renderTags(onNow)}</div>
+      </div>
+      <div class="forage-block">
+        <div class="forage-block-title">Next up (within ~4 weeks)</div>
+        <div class="forage-row">${renderTags(soon)}</div>
+      </div>
+      ${gddHtml}
+    `;
+  }
+
+  function renderHives() {
+    const wrap = $('#hiveList');
+    if (!state.hives.length) {
+      wrap.innerHTML = `
+        <div class="empty-state">
+          <p>No hives yet.</p>
+          <p class="text-faint">Add your two hives to start a season log.</p>
+        </div>`;
+      return;
+    }
+    const sw = computeSwarmRisk();
+    const html = state.hives.map(hive => {
+      const lastIns = (hive.inspections || []).slice().sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+      const lastDate = lastIns ? new Date(lastIns.date) : null;
+      const daysSince = lastDate ? daysBetween(lastDate, new Date()) : null;
+      const supers = lastIns ? (lastIns.supers ?? hive.supers ?? 0) : (hive.supers ?? 0);
+
+      // hive-specific flags
+      const recent = recentInspections(hive, 21);
+      let flag = '';
+      const charged = recent.find(i => i.queenCells === 'charged');
+      if (charged) {
+        flag = `<span class="hive-flag high">Queen cells seen — act</span>`;
+      } else if (recent.find(i => i.queenCells === 'cups') && sw.seasonFactor > 0.3) {
+        flag = `<span class="hive-flag moderate">Play cups — watch closely</span>`;
+      } else if (sw.level === 'moderate' && (!daysSince || daysSince >= 7)) {
+        flag = `<span class="hive-flag nudge">Worth a check this week</span>`;
+      } else if (sw.seasonFactor > 0.5 && daysSince != null && daysSince >= 9) {
+        flag = `<span class="hive-flag nudge">${daysSince}d since last look — in swarm season 7d is wise</span>`;
+      }
+
+      return `
+        <div class="hive-card" data-id="${hive.id}" tabindex="0" role="button">
+          <span class="hive-emoji">${hive.emoji || '🐝'}</span>
+          <h3 class="hive-name">${escapeHtml(hive.name)}</h3>
+          <div class="hive-stats">
+            <div><span class="stat-label">Last looked</span><br>${lastDate ? `${daysSince}d ago · ${fmtDateShort(lastDate)}` : '<em>no inspections yet</em>'}</div>
+            <div><span class="stat-label">Supers on</span> ${supers}</div>
+            <div><span class="stat-label">Inspections this year</span> ${countThisYear(hive)}</div>
+          </div>
+          ${flag}
+        </div>`;
+    }).join('');
+    wrap.innerHTML = `<div class="hive-grid">${html}</div>`;
+    $$('#hiveList .hive-card').forEach(c => {
+      c.addEventListener('click', () => openHive(c.dataset.id));
+      c.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHive(c.dataset.id); }
+      });
+    });
+  }
+
+  function countThisYear(hive) {
+    const y = new Date().getFullYear();
+    return (hive.inspections || []).filter(i => new Date(i.date).getFullYear() === y).length;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ============================================================
+  // HIVE DETAIL
+  // ============================================================
+  function openHive(id) {
+    const hive = state.hives.find(h => h.id === id);
+    if (!hive) return;
+    const insps = (hive.inspections || []).slice().sort((a,b) => new Date(b.date) - new Date(a.date));
+    const lastQueenSeen = (hive.inspections || []).filter(i => i.queenSeen === 'y').sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+
+    $('#hiveSheetContent').innerHTML = `
+      <h2 class="sheet-title">${hive.emoji || '🐝'} ${escapeHtml(hive.name)}</h2>
+      <p class="sheet-sub">${insps.length} inspection${insps.length===1?'':'s'} logged · last queen seen ${lastQueenSeen ? fmtDateShort(new Date(lastQueenSeen.date)) : '—'}</p>
+      <div class="btn-row">
+        <button class="btn" id="addInsBtn">+ Add inspection</button>
+        <button class="btn btn-secondary btn-small" id="renameHiveBtn">Rename</button>
+        <button class="btn btn-ghost btn-small" id="deleteHiveBtn" style="color:var(--bad)">Delete hive</button>
+      </div>
+      <h3 style="font-family:var(--serif); margin: 20px 0 4px; font-weight:600">Season log</h3>
+      ${insps.length === 0 ? `<p class="text-faint">No inspections yet — add the first.</p>` : ''}
+      <ul class="log-list">
+        ${insps.map(i => renderLogCard(hive, i)).join('')}
+      </ul>`;
+    openSheet('hiveSheet');
+
+    $('#addInsBtn').addEventListener('click', () => openInspectionForm(hive.id, null));
+    $('#renameHiveBtn').addEventListener('click', () => {
+      const n = prompt('Rename hive', hive.name);
+      if (n && n.trim()) {
+        hive.name = n.trim().slice(0, 40);
+        saveState(); renderHives(); openHive(hive.id);
+      }
+    });
+    $('#deleteHiveBtn').addEventListener('click', () => {
+      if (confirm(`Delete "${hive.name}" and all its inspections? This can't be undone.`)) {
+        state.hives = state.hives.filter(h => h.id !== id);
+        saveState();
+        renderHives();
+        closeSheets();
+      }
+    });
+    $$('#hiveSheetContent .log-delete').forEach(b => {
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        const insId = b.dataset.ins;
+        if (confirm('Delete this inspection?')) {
+          hive.inspections = hive.inspections.filter(i => i.id !== insId);
+          saveState();
+          openHive(hive.id);
+          renderHives();
+          renderHero();
+        }
+      });
+    });
+    $$('#hiveSheetContent .log-card').forEach(card => {
+      card.addEventListener('click', () => {
+        openInspectionForm(hive.id, card.dataset.ins);
+      });
+    });
+  }
+
+  function renderLogCard(hive, ins) {
+    const facts = [];
+    const map = {
+      queenSeen: { y: { label: 'Queen seen', cls: 'ok' }, n: { label: 'Queen not seen', cls: '' } },
+      eggsSeen:  { y: { label: 'Eggs seen', cls: 'ok' }, n: { label: 'No eggs', cls: 'warn' } },
+      queenCells:{ cups: { label: 'Play cups', cls: 'warn' }, charged: { label: 'Charged queen cells', cls: 'alert' } },
+      broodPattern: { good: { label: 'Brood: good', cls: 'ok' }, patchy: { label: 'Brood: patchy', cls: 'warn' } },
+      temperament:  { calm: { label: 'Calm', cls: 'ok' }, testy: { label: 'Testy', cls: 'warn' }, hot: { label: 'Hot', cls: 'alert' } },
+      stores:    { plenty: { label: 'Stores plenty', cls: 'ok' }, low: { label: 'Stores low', cls: 'alert' } },
+      space:     { full: { label: 'Getting full', cls: 'warn' }, none: { label: 'No space', cls: 'alert' } },
+    };
+    for (const [k, v] of Object.entries(ins)) {
+      if (!map[k]) continue;
+      const m = map[k][v];
+      if (m) facts.push(`<span class="fact ${m.cls}">${m.label}</span>`);
+    }
+    if (ins.supers != null) facts.push(`<span class="fact">${ins.supers} super${ins.supers===1?'':'s'}</span>`);
+    return `
+      <li class="log-card" data-ins="${ins.id}">
+        <button class="log-delete" data-ins="${ins.id}" aria-label="Delete inspection">×</button>
+        <div class="log-date">${fmtDate(new Date(ins.date))}</div>
+        <div class="log-facts">${facts.join('')}</div>
+        ${ins.note ? `<div class="log-note">${escapeHtml(ins.note)}</div>` : ''}
+      </li>`;
+  }
+
+  // ============================================================
+  // INSPECTION FORM
+  // ============================================================
+  let editing = { hiveId: null, insId: null };
+
+  function openInspectionForm(hiveId, insId) {
+    editing = { hiveId, insId };
+    const hive = state.hives.find(h => h.id === hiveId);
+    const ins = insId ? hive.inspections.find(i => i.id === insId) : null;
+    $('#inspectionTitle').textContent = ins ? `Edit inspection · ${hive.name}` : `New inspection · ${hive.name}`;
+    $('#inspectionSub').textContent = ins ? fmtDate(new Date(ins.date)) : 'Quick log — tap fields, save.';
+    const today = new Date();
+    const dateStr = ins ? ins.date : `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    $('#iDate').value = dateStr;
+    // reset segs
+    $$('#inspectionForm .seg').forEach(seg => {
+      const name = seg.dataset.name;
+      $$('button', seg).forEach(b => b.classList.toggle('active', ins && ins[name] === b.dataset.v));
+    });
+    $('#iSupers').value = ins ? (ins.supers ?? 0) : (hive.inspections && hive.inspections.length ? (hive.inspections.slice().sort((a,b)=>new Date(b.date)-new Date(a.date))[0].supers ?? 0) : 0);
+    $('#iNote').value = ins ? (ins.note || '') : '';
+    openSheet('inspectionSheet');
+  }
+
+  // Seg handlers
+  $$('.seg').forEach(seg => {
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      $$('button', seg).forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+
+  $('#supersUp').addEventListener('click', () => {
+    const i = $('#iSupers'); i.value = clamp((parseInt(i.value||'0',10)||0)+1, 0, 20);
+  });
+  $('#supersDown').addEventListener('click', () => {
+    const i = $('#iSupers'); i.value = clamp((parseInt(i.value||'0',10)||0)-1, 0, 20);
+  });
+
+  $('#inspectionForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const hive = state.hives.find(h => h.id === editing.hiveId);
+    if (!hive) return;
+    const getSeg = name => {
+      const seg = document.querySelector(`#inspectionForm .seg[data-name="${name}"]`);
+      const active = seg.querySelector('button.active');
+      return active ? active.dataset.v : null;
+    };
+    const data = {
+      id: editing.insId || uid(),
+      date: $('#iDate').value,
+      queenSeen: getSeg('queenSeen'),
+      eggsSeen: getSeg('eggsSeen'),
+      queenCells: getSeg('queenCells'),
+      broodPattern: getSeg('broodPattern'),
+      temperament: getSeg('temperament'),
+      stores: getSeg('stores'),
+      space: getSeg('space'),
+      supers: parseInt($('#iSupers').value || '0', 10) || 0,
+      note: $('#iNote').value.trim(),
+    };
+    if (!data.date) { alert('Pick a date.'); return; }
+    hive.inspections = hive.inspections || [];
+    const idx = hive.inspections.findIndex(i => i.id === data.id);
+    if (idx >= 0) hive.inspections[idx] = data;
+    else hive.inspections.push(data);
+    hive.supers = data.supers;
+    saveState();
+    closeSheets();
+    renderHero();
+    renderHives();
+  });
+
+  // ============================================================
+  // ADD HIVE
+  // ============================================================
+  $('#addHiveBtn').addEventListener('click', () => {
+    $('#hName').value = '';
+    $$('#addHiveForm .seg button').forEach(b => b.classList.remove('active'));
+    $('#addHiveForm .seg button[data-v="🐝"]').classList.add('active');
+    openSheet('addHiveSheet');
+  });
+  $('#addHiveForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#hName').value.trim();
+    if (!name) return;
+    const emojiBtn = $('#addHiveForm .seg button.active');
+    const emoji = emojiBtn ? emojiBtn.dataset.v : '🐝';
+    state.hives.push({ id: uid(), name: name.slice(0,40), emoji, supers: 0, inspections: [] });
+    saveState();
+    closeSheets();
+    renderHives();
+    renderHero();
+  });
+
+  // ============================================================
+  // EXPORT / IMPORT
+  // ============================================================
+  $('#exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url; a.download = `hive-window-${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (parsed.version !== 1 || !Array.isArray(parsed.hives)) throw new Error('not a Hive Window file');
+        if (!confirm(`Import will replace your current data (${state.hives.length} hives → ${parsed.hives.length} hives). Continue?`)) return;
+        state = parsed;
+        saveState();
+        updateLocationLabel();
+        refreshAll();
+      } catch (err) {
+        alert("Couldn't import that file. Make sure it's a Hive Window export.");
+      }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  // ============================================================
+  // BOOT
+  // ============================================================
+  async function refreshAll() {
+    updateLocationLabel();
+    if (!state.location) {
+      renderHero();
+      renderRibbon();
+      renderForage();
+      renderHives();
+      return;
+    }
+    renderHero();   // skeleton
+    renderRibbon(); // skeleton
+    renderForage();
+    renderHives();
+    await fetchWeather();
+    renderHero();
+    renderRibbon();
+    renderForage();
+    renderHives();
+  }
+
+  function firstRun() {
+    if (!state.location) {
+      // gentle prompt sheet on first run
+      setTimeout(() => openSheet('locationSheet'), 400);
+    }
+  }
+
+  refreshAll();
+  firstRun();
+</script>
+</body>
+</html>
